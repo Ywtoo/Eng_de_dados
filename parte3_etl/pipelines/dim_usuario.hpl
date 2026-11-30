@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>dim_usuario</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Carrega os usuários do PostgreSQL e do MongoDB (chave natural: CPF).</description>
+    <extended_description />
+    <pipeline_version />
+    <pipeline_type>Normal</pipeline_type>
+    <parameters />
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>-</created_user>
+    <created_date>2026/11/29 00:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/29 00:00:00.000</modified_date>
+  </info>
+  <order>
+    <hop>
+      <from>Usuários do PostgreSQL</from>
+      <to>Gravar dimensão</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Usuários do MongoDB</from>
+      <to>Gravar dimensão</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Usuários do PostgreSQL</name>
+    <type>TableInput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <GUI>
+      <xloc>80</xloc>
+      <yloc>120</yloc>
+    </GUI>
+    <connection>Universidade</connection>
+    <sql>SELECT (u.cpf::bigint)::text AS cpf,
+       TRIM(u.nome) AS nome,
+       to_char(u.data_nascimento, 'YYYY-MM-DD') AS data_nascimento,
+       TRIM(u.login) AS login,
+       array_to_string(u.email, ';') AS email,
+       array_to_string(u.telefone, ';') AS telefone
+FROM universidade.usuario u</sql>
+    <limit>0</limit>
+    <lookup />
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <attributes />
+  </transform>
+  <transform>
+    <name>Usuários do MongoDB</name>
+    <type>MongoDbInput</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <GUI>
+      <xloc>80</xloc>
+      <yloc>320</yloc>
+    </GUI>
+    <connection>Mongo Universidade</connection>
+    <collection>usuarios</collection>
+    <json_field_name>json</json_field_name>
+    <json_query>[
+ {
+  "$project": {
+   "cpf": 1,
+   "nome": 1,
+   "login": 1,
+   "data_nascimento": {
+    "$cond": [
+     {
+      "$eq": [
+       {
+        "$type": "$data_nascimento"
+       },
+       "date"
+      ]
+     },
+     {
+      "$dateToString": {
+       "format": "%Y-%m-%d",
+       "date": "$data_nascimento"
+      }
+     },
+     {
+      "$cond": [
+       {
+        "$in": [
+         {
+          "$type": "$data_nascimento"
+         },
+         [
+          "missing",
+          "null"
+         ]
+        ]
+       },
+       null,
+       "$data_nascimento"
+      ]
+     }
+    ]
+   },
+   "email": {
+    "$reduce": {
+     "input": {
+      "$cond": [
+       {
+        "$isArray": "$email"
+       },
+       "$email",
+       {
+        "$cond": [
+         {
+          "$in": [
+           {
+            "$type": "$email"
+           },
+           [
+            "missing",
+            "null"
+           ]
+          ]
+         },
+         [],
+         [
+          "$email"
+         ]
+        ]
+       }
+      ]
+     },
+     "initialValue": "",
+     "in": {
+      "$cond": [
+       {
+        "$eq": [
+         "$$value",
+         ""
+        ]
+       },
+       "$$this",
+       {
+        "$concat": [
+         "$$value",
+         ";",
+         "$$this"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "telefone": {
+    "$reduce": {
+     "input": {
+      "$cond": [
+       {
+        "$isArray": "$telefone"
+       },
+       "$telefone",
+       {
+        "$cond": [
+         {
+          "$in": [
+           {
+            "$type": "$telefone"
+           },
+           [
+            "missing",
+            "null"
+           ]
+          ]
+         },
+         [],
+         [
+          "$telefone"
+         ]
+        ]
+       }
+      ]
+     },
+     "initialValue": "",
+     "in": {
+      "$cond": [
+       {
+        "$eq": [
+         "$$value",
+         ""
+        ]
+       },
+       "$$this",
+       {
+        "$concat": [
+         "$$value",
+         ";",
+         "$$this"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+]</json_query>
+    <query_is_pipeline>Y</query_is_pipeline>
+    <output_json>N</output_json>
+    <mongo_fields>
+      <mongo_field>
+        <field_name>cpf</field_name>
+        <field_path>cpf</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+      <mongo_field>
+        <field_name>nome</field_name>
+        <field_path>nome</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+      <mongo_field>
+        <field_name>data_nascimento</field_name>
+        <field_path>data_nascimento</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+      <mongo_field>
+        <field_name>login</field_name>
+        <field_path>login</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+      <mongo_field>
+        <field_name>email</field_name>
+        <field_path>email</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+      <mongo_field>
+        <field_name>telefone</field_name>
+        <field_path>telefone</field_path>
+        <field_type>String</field_type>
+        <indexed_vals />
+      </mongo_field>
+    </mongo_fields>
+    <execute_for_each_row>N</execute_for_each_row>
+    <attributes />
+  </transform>
+  <transform>
+    <name>Gravar dimensão</name>
+    <type>InsertUpdate</type>
+    <description />
+    <distribute>Y</distribute>
+    <custom_distribution />
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name />
+    </partitioning>
+    <GUI>
+      <xloc>520</xloc>
+      <yloc>200</yloc>
+    </GUI>
+    <connection>DW</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema />
+      <table>dim_usuario</table>
+      <key>
+        <name>cpf</name>
+        <field>cpf</field>
+        <condition>=</condition>
+        <name2 />
+      </key>
+      <value>
+        <name>cpf</name>
+        <rename>cpf</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>data_nascimento</name>
+        <rename>data_nascimento</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>login</name>
+        <rename>login</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>email</name>
+        <rename>email</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>telefone</name>
+        <rename>telefone</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <attributes />
+  </transform>
+  <transform_error_handling />
+  <attributes />
+</pipeline>

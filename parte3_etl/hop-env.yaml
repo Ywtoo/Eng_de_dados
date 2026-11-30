@@ -1,0 +1,4 @@
+version: "1.0"
+hopVersion: "2.20.0"
+plugins:
+  - artifactId: hop-tech-mongodb

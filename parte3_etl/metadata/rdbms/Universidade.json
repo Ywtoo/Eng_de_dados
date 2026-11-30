@@ -1,0 +1,26 @@
+{
+  "rdbms": {
+    "POSTGRESQL": {
+      "databaseName": "universidade",
+      "pluginId": "POSTGRESQL",
+      "accessType": 0,
+      "hostname": "${HOP_UNIVERSIDADE_HOST}",
+      "password": "${HOP_UNIVERSIDADE_PASSWORD}",
+      "pluginName": "PostgreSQL",
+      "port": "${HOP_UNIVERSIDADE_PORT}",
+      "attributes": {
+        "SUPPORTS_TIMESTAMP_DATA_TYPE": "Y",
+        "QUOTE_ALL_FIELDS": "N",
+        "SUPPORTS_BOOLEAN_DATA_TYPE": "Y",
+        "FORCE_IDENTIFIERS_TO_LOWERCASE": "N",
+        "PRESERVE_RESERVED_WORD_CASE": "Y",
+        "SQL_CONNECT": "",
+        "FORCE_IDENTIFIERS_TO_UPPERCASE": "N",
+        "PREFERRED_SCHEMA_NAME": ""
+      },
+      "manualUrl": "",
+      "username": "${HOP_UNIVERSIDADE_USER}"
+    }
+  },
+  "name": "Universidade"
+}

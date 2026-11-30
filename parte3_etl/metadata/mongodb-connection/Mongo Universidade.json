@@ -1,0 +1,20 @@
+{
+  "name": "Mongo Universidade",
+  "hostname": "${HOP_MONGO_HOST}",
+  "port": "${HOP_MONGO_PORT}",
+  "dbName": "universidade",
+  "authenticationDatabaseName": "${HOP_MONGO_AUTH_DATABASE}",
+  "authenticationUser": "${HOP_MONGO_USER}",
+  "authenticationPassword": "${HOP_MONGO_PASSWORD}",
+  "authenticationMechanism": "SCRAM_SHA_1",
+  "usingKerberos": false,
+  "connectTimeoutMs": "",
+  "socketTimeoutMs": "",
+  "readPreference": "PRIMARY",
+  "usingAllReplicaSetMembers": false,
+  "readPrefTagSets": "",
+  "usingSslSocketFactory": false,
+  "writeConcern": "",
+  "replicationTimeoutMs": "",
+  "journaled": true
+}

@@ -1,6 +1,7 @@
 PYTHON ?= python3
+HOP ?= $(HOME)/Downloads/hop
 
-.PHONY: help setup env up down logs status check esquema-mongo carregar-mongo mongo-crud
+.PHONY: help setup env up down reset logs status check postgres mongo esquema-postgres esquema-mongo carregar-mongo mongo-crud hop-check hop etl
 
 # Mostra os comandos disponíveis.
 help:
@@ -8,14 +9,18 @@ help:
 	@printf '  make help   Mostra esta lista.\n'
 	@printf '  make setup  Instala o que o Python precisa.\n'
 	@printf '  make env    Cria o arquivo .env para acessar os bancos.\n'
-	@printf '  make up     Inicia os bancos.\n'
-	@printf '  make down   Para os bancos e apaga os dados locais.\n'
+	@printf '  make up     Inicia universidade, MongoDB e DW em containers separados.\n'
+	@printf '  make down   Para os containers e apaga os dados locais.\n'
 	@printf '  make logs   Mostra as mensagens dos bancos.\n'
 	@printf '  make status Mostra se os bancos estão ligados.\n'
-	@printf '  make check  Confere se o Python acessa os bancos.\n'
-	@printf '  make esquema-mongo Cria as coleções e regras do MongoDB.\n'
-	@printf '  make carregar-mongo Copia os dados do PostgreSQL para o MongoDB.\n'
+	@printf '  make check    Confere se o Python acessa os bancos.\n'
+	@printf '  make reset    Limpa o MongoDB e o DW (local ou AWS).\n'
+	@printf '  make postgres Cria e popula o PostgreSQL (universidade + dw).\n'
+	@printf '  make mongo    Cria o esquema e carrega os dados no MongoDB.\n'
 	@printf '  make mongo-crud Abre o menu de CRUD do MongoDB.\n'
+	@printf '  make hop-check Confere os endereços que o Hop vai usar.\n'
+	@printf '  make hop      Abre o projeto Hop com as conexões do .env.\n'
+	@printf '  make etl      Executa o workflow completo (etl_estrela.hwf).\n'
 	@printf '\n'
 
 # Instala os pacotes usados pelo Python.
@@ -25,6 +30,7 @@ setup:
 # Cria o arquivo com os endereços locais, se ainda não existir.
 env:
 	@test -f .env || cp .env.example .env
+	@grep -q '^DW_POSTGRES_URL=' .env || grep '^DW_POSTGRES_URL=' .env.example >> .env
 
 # Inicia os bancos. O PostgreSQL carrega o dump na primeira vez.
 up:
@@ -32,7 +38,14 @@ up:
 
 # Para os bancos e apaga os dados locais.
 down:
-	docker compose down
+	docker compose down --volumes
+
+# Limpa o MongoDB e o DW (funciona local e na AWS pelo .env).
+reset: env
+	$(PYTHON) -c "import os, psycopg, pymongo; from dotenv import load_dotenv; load_dotenv(); \
+	pymongo.MongoClient(os.getenv('MONGO_URL')).drop_database('universidade'); \
+	with psycopg.connect(os.getenv('DW_POSTGRES_URL'), autocommit=True) as c: \
+	c.execute('TRUNCATE fato_matricula, fato_vinculo, fato_turma, dim_curso, dim_estudante, dim_usuario, dim_semestre, dim_professor, dim_disciplina, dim_departamento RESTART IDENTITY CASCADE')"
 
 logs:
 	docker compose logs -f
@@ -44,6 +57,15 @@ status:
 check: env
 	$(PYTHON) -m app
 
+postgres: esquema-postgres
+
+mongo: esquema-mongo carregar-mongo
+
+esquema-postgres: env
+	$(PYTHON) -c "import os, pathlib, psycopg; from dotenv import load_dotenv; load_dotenv(); \
+	with psycopg.connect(os.getenv('POSTGRES_URL'), autocommit=True) as c: c.execute(pathlib.Path('sql/universidade.sql').read_text()); \
+	with psycopg.connect(os.getenv('DW_POSTGRES_URL'), autocommit=True) as c: c.execute(pathlib.Path('sql/estrela.sql').read_text())"
+
 esquema-mongo: env
 	$(PYTHON) -m parte2_mongodb.esquema
 
@@ -52,3 +74,15 @@ carregar-mongo: env
 
 mongo-crud: env
 	$(PYTHON) -m parte2_mongodb
+
+# Confere a configuração compartilhada sem mostrar usuários ou senhas.
+hop-check: env
+	$(PYTHON) parte3_etl/abrir_hop.py --check
+
+# Abre o Hop herdando as conexões configuradas no .env.
+hop: env
+	$(PYTHON) parte3_etl/abrir_hop.py --hop "$(HOP)"
+
+# Executa o workflow completo do estrela com as conexões do .env.
+etl: env
+	$(PYTHON) parte3_etl/abrir_hop.py --run --hop "$(HOP)"
