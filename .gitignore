@@ -6,10 +6,6 @@ __pycache__/
 # Senhas e endereços locais; compartilhar apenas o .env.example
 .env
 
-# Arquivos CSV baixados para o trabalho (32 MB, baixados à parte)
-parte3_etl/csv/*
-!parte3_etl/csv/.gitkeep
-
 # Arquivos temporários e logs
 *.log
 *.tmp
