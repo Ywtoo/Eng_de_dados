@@ -14,7 +14,7 @@ help:
 	@printf '  make logs   Mostra as mensagens dos bancos.\n'
 	@printf '  make status Mostra se os bancos estão ligados.\n'
 	@printf '  make check    Confere se o Python acessa os bancos.\n'
-	@printf '  make reset    Limpa o MongoDB e o DW, usando RESET_POSTGRES_URL.\n'
+	@printf '  make reset    Recria universidade, recarrega MongoDB e zera o DW.\n'
 	@printf '  make postgres Cria e popula o PostgreSQL (universidade + dw).\n'
 	@printf '  make dw-db    Cria o database do DW se ele ainda não existir.\n'
 	@printf '  make mongo    Cria o esquema e carrega os dados no MongoDB.\n'
@@ -44,9 +44,13 @@ up:
 down:
 	docker compose down --volumes
 
-# Limpa o MongoDB e o DW com a URL privilegiada do .env (o ETL não tem TRUNCATE).
+# Reinicia os bancos no estado inicial: recria universidade a partir do
+# universidade.sql (some tudo que o CRUD criou), recarrega o MongoDB do
+# PostgreSQL e deixa o DW vazio para o ETL ser executado do zero.
 reset: env
 	$(PYTHON) -c "import os, psycopg, pymongo; from dotenv import load_dotenv; load_dotenv(); psycopg.connect(os.getenv('RESET_POSTGRES_URL') or os.getenv('DW_POSTGRES_URL'), autocommit=True).execute('TRUNCATE fato_matricula, fato_vinculo, fato_turma, dim_curso, dim_estudante, dim_usuario, dim_semestre, dim_professor, dim_disciplina, dim_departamento RESTART IDENTITY CASCADE'); pymongo.MongoClient(os.getenv('MONGO_URL'), serverSelectionTimeoutMS=5000).drop_database('universidade')"
+	$(MAKE) postgres
+	$(MAKE) mongo
 
 logs:
 	docker compose logs -f
@@ -67,7 +71,7 @@ dw-db: env
 	$(PYTHON) -m app.criar_dw
 
 esquema-postgres: env dw-db
-	$(PYTHON) -c "import os, pathlib, psycopg; from dotenv import load_dotenv; load_dotenv(); psycopg.connect(os.getenv('POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/universidade.sql').read_text()); psycopg.connect(os.getenv('DW_POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/estrela.sql').read_text())"
+	$(PYTHON) -c "import os, pathlib, psycopg; from dotenv import load_dotenv; load_dotenv(); psycopg.connect(os.getenv('POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/universidade.sql').read_text()); psycopg.connect(os.getenv('RESET_POSTGRES_URL') or os.getenv('DW_POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/estrela.sql').read_text())"
 
 esquema-mongo: env
 	$(PYTHON) -m parte2_mongodb.esquema

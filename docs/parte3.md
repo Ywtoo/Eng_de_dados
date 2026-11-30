@@ -44,7 +44,8 @@ Observações de modelagem:
 
 ## Execução
 
-Workflow: `parte3_etl/workflow/etl_estrela.hwf` (configuração `local`).
+Workflow: `parte3_etl/workflow/etl_estrela.hwf`, executado pela configuração
+`local` do Hop (é o nome da configuração de execução na máquina, não do banco).
 Ordem: departamento → disciplina → professor → usuário → estudante → curso →
 semestre → vínculo → fato_turma (CSV, PostgreSQL, MongoDB) → matrícula.
 
@@ -68,10 +69,10 @@ Cada pipeline grava com `InsertUpdate` na chave natural, então:
 ## Execução rápida
 
 ```bash
-# Limpar Mongo + DW (local ou AWS) e rodar tudo de novo
+# Reinicia tudo no estado da apresentação:
+# recria universidade (some o que o CRUD inseriu), recarrega o MongoDB
+# e deixa o DW vazio. Usa RESET_POSTGRES_URL para o TRUNCATE.
 make reset
-make postgres
-make mongo
 make etl
 ```
 
@@ -113,14 +114,19 @@ SELECT cpf, count(*) FROM dim_usuario GROUP BY cpf HAVING count(*) > 1;
 
 ## Na AWS
 
-O esquema estrela fica em um database próprio (`dw`) **no mesmo servidor RDS**
-onde está a base `universidade`: são dois databases no mesmo endpoint, cada um
-com o seu usuário. O `.env` reflete isso, mudando só o banco e o usuário:
+Este é o ambiente de execução do trabalho. O esquema estrela fica em um database
+próprio (`dw`) **no mesmo servidor RDS** onde está a base `universidade`: são
+dois databases no mesmo endpoint, cada um com o seu usuário. O `.env` reflete
+isso, mudando só o banco e o usuário:
 
 ```bash
 POSTGRES_URL=postgresql://professor:senha@ENDPOINT.rds.amazonaws.com:5432/universidade
 DW_POSTGRES_URL=postgresql://etl_user:senha@ENDPOINT.rds.amazonaws.com:5432/dw
+RESET_POSTGRES_URL=postgresql://professor:senha@ENDPOINT.rds.amazonaws.com:5432/dw
 ```
+
+A `RESET_POSTGRES_URL` existe só por causa do `make reset`: o `etl_user` não tem
+`TRUNCATE`, então a limpeza do `dw` é feita com o usuário administrador.
 
 O `abrir_hop.py` monta as variáveis de cada conexão a partir da URL
 correspondente, então o Hop passa a ler a `universidade` e a gravar no `dw`

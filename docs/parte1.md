@@ -74,12 +74,23 @@ execução do ETL (Parte 3).
 - `leciona` não tem chave própria: para localizar um registro informe as duas
   colunas.
 
-## Na AWS
+## Ambiente (AWS)
 
-Basta trocar `POSTGRES_URL` no `.env` pelo endereço do RDS e rodar
-`make esquema-postgres` uma vez: ele executa o `sql/universidade.sql` inteiro no
-RDS, criando todas as 16 tabelas do esquema (as 4 do CRUD e as demais) e a
-carga inicial usada pelas outras partes. A base `universidade` fica no **mesmo
-servidor RDS** do database `dw` (Parte 3): o mesmo comando também aplica o
-`sql/estrela.sql` em `DW_POSTGRES_URL`, que aponta para o outro database do
-mesmo endpoint.
+O CRUD roda contra o database `universidade` do RDS; `POSTGRES_URL` no `.env` é
+o único ponto de configuração:
+
+```bash
+POSTGRES_URL=postgresql://professor:senha@ENDPOINT.rds.amazonaws.com:5432/universidade
+```
+
+Com o `.env` preenchido, `make postgres` executa o `sql/universidade.sql` inteiro
+no RDS e cria as 16 tabelas do esquema (as 4 do CRUD e as demais) com a carga
+inicial usada pelas outras partes. Como o database `universidade` fica no
+**mesmo servidor RDS** do `dw` (Parte 3), o mesmo comando aplica o
+`sql/estrela.sql` em `DW_POSTGRES_URL`, o outro database do mesmo endpoint.
+
+`make pg-crud` abre o programa; `make check` só confere a conexão.
+
+Os containers do `docker-compose.yml` (portas 5433 e 5434) servem apenas para
+desenvolvimento e teste local: na AWS não é preciso subir nada, basta o `.env`
+apontar para o RDS.

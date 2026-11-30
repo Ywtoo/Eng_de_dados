@@ -41,9 +41,24 @@ Para **Atualizar**, informe um filtro e depois os campos novos. Exemplo: filtro 
 
 Para **Apagar**, use os mesmos filtros da consulta. Apague nesta ordem para não deixar referências quebradas: vínculo, estudante, usuário e curso. Na demonstração do ETL, porém, mantenho esses registros no banco: é com eles que se mostra, na Parte 3, que a linha criada pelo CRUD chega ao DW (`dim_usuario`, `dim_estudante`, `dim_curso` e `fato_vinculo`). Se já tiver apagado, insira de novo antes de rodar o Hop.
 
-## Na AWS
+## Ambiente (AWS)
 
-O MongoDB ficaria no MongoDB Atlas (cluster hospedado na AWS) ou em uma instância EC2. Nos dois casos basta trocar `MONGO_URL` no `.env` pela string de conexão do banco e rodar `make mongo`, que aplica os validadores definidos em `esquema.py` e carrega os documentos a partir do PostgreSQL já configurado em `POSTGRES_URL`.
+O MongoDB roda em uma instância EC2, sem autenticação, e a conexão fica em `MONGO_URL`:
+
+```bash
+MONGO_URL=mongodb://IP-DA-EC2:27017/?authSource=admin
+```
+
+Com ela no `.env`:
+
+```bash
+make mongo       # aplica o esquema.py e carrega os documentos
+make mongo-crud  # abre o CRUD
+```
+
+O `carregar_dados.py` copia as tabelas do PostgreSQL configurado em `POSTGRES_URL`, então as duas conexões precisam estar corretas antes da carga. O `docker-compose.yml` (porta 27018) serve apenas para desenvolvimento e teste local.
+
+Nota de operação: em Ubuntu 26.04 (kernel `7.0.0-xx`), o MongoDB 8.0.21–8.0.34 se recusa a iniciar com `MongoDB cannot start: Linux kernel versions 6.19 and newer`. O contorno usado foi adicionar `Environment=GLIBC_TUNABLES=glibc.pthread.rseq=1` no `systemctl edit mongod` e reiniciar o serviço.
 
 ## Fontes
 

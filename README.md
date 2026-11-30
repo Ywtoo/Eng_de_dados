@@ -50,15 +50,29 @@ app/                   confere o acesso aos bancos
 
 ## Como rodar
 
-Precisa de Docker (com Compose), Python 3 e Apache Hop 2.x com o plugin
-`hop-tech-mongodb`.
+O trabalho roda na **AWS**: o PostgreSQL fica no **RDS** (os databases
+`universidade` e `dw` no mesmo servidor) e o MongoDB em uma instância **EC2**.
+Os containers do `docker-compose.yml` existem só para desenvolvimento e teste
+fora da nuvem — na AWS não é preciso subir nada.
+
+Pré-requisitos: Python 3, Apache Hop 2.x com o plugin `hop-tech-mongodb` e, para
+a configuração inicial do RDS, um cliente `psql`.
+
+### Ambiente na AWS
+
+O `.env` (copiado do `.env.example` por `make env`) guarda as quatro conexões:
+
+| Variável | Destino | Usuário |
+| --- | --- | --- |
+| `POSTGRES_URL` | RDS, database `universidade` | `professor` |
+| `MONGO_URL` | EC2, porta 27017 | sem autenticação |
+| `DW_POSTGRES_URL` | RDS, database `dw` | `etl_user`, só `SELECT/INSERT/UPDATE/DELETE` |
+| `RESET_POSTGRES_URL` | RDS, database `dw` | administrador, usado só pelo `make reset` (`TRUNCATE`) |
 
 ```bash
-make env       # cria o .env com os endereços locais
 make setup     # instala as dependências do Python
-make up        # sobe PostgreSQL, MongoDB e DW em containers
-
 make check     # confere se o Python acessa os bancos
+
 make postgres  # cria o database dw (se faltar), a base universidade e o esquema estrela
 make mongo     # cria as coleções e carrega os dados no MongoDB
 
@@ -70,12 +84,22 @@ make etl        # roda o workflow completo do estrela
 `make help` lista todos os comandos disponíveis. Para usar o Hop instalado em
 outro caminho: `make etl HOP=/caminho/do/hop`.
 
-Por padrão os bancos rodam em containers locais. Para apontar para a AWS basta
-editar as variáveis de conexão (`POSTGRES_URL`, `DW_POSTGRES_URL` e `MONGO_URL`)
-no `.env` gerado pelo `make env`. Na AWS, as duas URLs do PostgreSQL apontam
-para o **mesmo endpoint do RDS**: muda só o database (`universidade` e `dw`) e o
-usuário, que no `dw` é um `etl_user` restrito. O `sql/estrela.sql` e o `GRANT`
-desse usuário estão em [`docs/parte3.md`](docs/parte3.md#na-aws).
+O `sql/estrela.sql`, a criação do `etl_user` e os `GRANT` do `dw` estão em
+[`docs/parte3.md`](docs/parte3.md#na-aws).
+
+### Ambiente local (desenvolvimento)
+
+Sem instância na nuvem, o Compose sobe tudo em containers e o `.env.example` já
+aponta para eles:
+
+```bash
+make env       # cria o .env com os endereços locais
+make setup
+make up        # PostgreSQL, MongoDB e DW em containers
+make check
+```
+
+Portas: PostgreSQL `5433`, DW `5434` e MongoDB `27018`.
 
 ## Requisitos atendidos
 
