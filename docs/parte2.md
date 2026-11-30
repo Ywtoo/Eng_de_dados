@@ -6,6 +6,8 @@ Bancos NoSQL podem guardar dados como pares de chave e valor, documentos, coluna
 
 Para manter o mapeamento fácil de conferir, cada tabela do script `universidade` corresponde a uma coleção MongoDB, e cada linha corresponde a um documento. As chaves que relacionam tabelas continuam como campos nos documentos.
 
+O método escolhido foi **referenciar**, e não embutir documentos. Usuário, estudante, curso e vínculo são consultados e alterados de forma independente no CRUD e reaproveitados na integração da Parte 3, então guardar cada um em sua própria coleção e ligá-los pelas chaves evita repetir os mesmos dados em vários documentos e as anomalias de atualização que isso traria (mudar o nome de um curso obrigaria a atualizar todos os vínculos que copiaram esse nome).
+
 ## Restrições
 
 - **Chaves:** índices únicos representam as chaves primárias e restrições `UNIQUE`. Por exemplo, `usuarios.cpf` é único; em `semestres`, a combinação de `ano` e `semestre` é única.
@@ -34,7 +36,11 @@ Ao escolher **Consultar**, use estes filtros:
 
 Para **Atualizar**, informe um filtro e depois os campos novos. Exemplo: filtro `{"cpf":"99999999999"}` e campos `{"nome":"Usuario atualizado"}`.
 
-Para **Apagar**, use os mesmos filtros da consulta. Apague nesta ordem para não deixar referências quebradas: vínculo, estudante, usuário e curso.
+Para **Apagar**, use os mesmos filtros da consulta. Apague nesta ordem para não deixar referências quebradas: vínculo, estudante, usuário e curso. Na demonstração do ETL, porém, mantenho esses registros no banco: é com eles que se mostra, na Parte 3, que a linha criada pelo CRUD chega ao DW (`dim_usuario`, `dim_estudante`, `dim_curso` e `fato_vinculo`). Se já tiver apagado, insira de novo antes de rodar o Hop.
+
+## Na AWS
+
+O MongoDB ficaria no MongoDB Atlas (cluster hospedado na AWS) ou em uma instância EC2. Nos dois casos basta trocar `MONGO_URL` no `.env` pela string de conexão do banco e rodar `make mongo`, que aplica os validadores definidos em `esquema.py` e carrega os documentos a partir do PostgreSQL já configurado em `POSTGRES_URL`.
 
 ## Fontes
 

@@ -13,3 +13,4 @@ __pycache__/
 ~$*
 # Projeto Apache Hop pode gerar estado local; versionar somente os artefatos do projeto necessários
 **/.metadata/
+ROTEIRO.md

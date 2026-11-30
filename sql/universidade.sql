@@ -553,16 +553,5 @@ INSERT INTO universidade.cursa VALUES('E111', 25,7.5);
 INSERT INTO universidade.cursa VALUES('E109', 25,6.0);
 INSERT INTO universidade.cursa VALUES('E112', 25,9.0);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- A carga usa ids de turma fixos; a sequencia precisa continuar depois do maior.
+SELECT setval('universidade.seq_turma', (SELECT coalesce(max(id_turma), 0) FROM universidade.turma));

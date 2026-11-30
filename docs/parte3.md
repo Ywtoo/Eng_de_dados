@@ -17,6 +17,18 @@
 
 Observações de modelagem:
 
+- As quatro dimensões principais têm os atributos que o enunciado pede:
+  `dim_professor` guarda nome, jornada (`jornada`), formação (`formacao`) e
+  departamento de lotação (`sigla_departamento`); `dim_disciplina` guarda
+  código, nome, departamento responsável (`sigla_departamento`) e total de
+  créditos (`creditos`); `dim_departamento` guarda código/sigla e nome; e
+  `dim_semestre` guarda ano e período. A chave substituta de cada dimensão
+  (`id_*`) é gerada pelo banco e usada pelos fatos, enquanto as chaves naturais
+  continuam com restrição `UNIQUE` para o `InsertUpdate`.
+- Os CSVs de turmas são lidos exatamente no recorte pedido (2020 a 2026): o
+  pipeline `fato_turma_csv.hpl` e o `dim_semestre.hpl` têm uma entrada para cada
+  arquivo anual, de `tur-csv-turmas-de-2020.csv` a `tur-csv-turmas-de-2026.csv`,
+  então nenhuma turma de outro ano entra no DW.
 - `fato_turma` guarda as métricas do PDF: `matriculados`, `media_notas`, `aprovados`
   (nota ≥ 5) e `reprovados` (nota < 5). Quando a turma tem mais de um professor a
   linha é repetida por professor, então as métricas também se repetem nesse grão.
@@ -88,10 +100,11 @@ UNION ALL SELECT 'fato_matricula', count(*) FROM fato_matricula;
 
 -- Métricas das turmas (disciplina, semestre, matriculados, média, aprovados, reprovados)
 SELECT d.codigo, d.nome, s.ano, s.periodo,
-       f.qtd_matriculados, f.media_notas, f.qtd_aprovados, f.qtd_reprovados
+       f.matriculados, f.media_notas, f.aprovados, f.reprovados
 FROM fato_turma f
 JOIN dim_disciplina d ON d.id_disciplina = f.id_disciplina
 JOIN dim_semestre s ON s.id_semestre = f.id_semestre
+WHERE f.media_notas IS NOT NULL
 LIMIT 10;
 
 -- Checar CPF duplicado (deve voltar vazio)
@@ -100,6 +113,23 @@ SELECT cpf, count(*) FROM dim_usuario GROUP BY cpf HAVING count(*) > 1;
 
 ## Na AWS
 
-1. Subir o DW no RDS, rodar `sql/estrela.sql` e criar o usuário do ETL (`SELECT, INSERT, UPDATE, DELETE` nas tabelas e `USAGE, SELECT` nas sequences).
-2. Trocar `POSTGRES_URL`, `DW_POSTGRES_URL` e `MONGO_URL` no `.env`.
-3. Rodar `make etl`.
+O DW fica em um database no RDS. Criado o banco `dw`, rode `sql/estrela.sql`
+(por exemplo com `make esquema-postgres`, que também cria a base
+`universidade`) e crie um usuário restrito para as rotinas de ETL:
+
+```sql
+CREATE USER etl_user WITH PASSWORD 'senha-forte';
+GRANT CONNECT ON DATABASE dw TO etl_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO etl_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO etl_user;
+```
+
+Depois:
+
+1. Trocar `DW_POSTGRES_URL` no `.env` pela URL com esse usuário (e
+   `POSTGRES_URL` e `MONGO_URL` pelas fontes na AWS).
+2. Rodar `make etl` uma vez com as tabelas do estrela **vazias** — é assim que a
+   avaliação acontece. Se já houver carga, `make reset` limpa o DW e o MongoDB
+   (ou use `TRUNCATE` nas tabelas do esquema `public`).
+3. O `make etl` seguinte pode ser executado quantas vezes quiser: por usar
+   `InsertUpdate` na chave natural, ele atualiza em vez de duplicar.
