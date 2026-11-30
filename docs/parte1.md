@@ -79,4 +79,7 @@ execução do ETL (Parte 3).
 Basta trocar `POSTGRES_URL` no `.env` pelo endereço do RDS e rodar
 `make esquema-postgres` uma vez: ele executa o `sql/universidade.sql` inteiro no
 RDS, criando todas as 16 tabelas do esquema (as 4 do CRUD e as demais) e a
-carga inicial usada pelas outras partes.
+carga inicial usada pelas outras partes. A base `universidade` fica no **mesmo
+servidor RDS** do database `dw` (Parte 3): o mesmo comando também aplica o
+`sql/estrela.sql` em `DW_POSTGRES_URL`, que aponta para o outro database do
+mesmo endpoint.

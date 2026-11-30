@@ -113,23 +113,56 @@ SELECT cpf, count(*) FROM dim_usuario GROUP BY cpf HAVING count(*) > 1;
 
 ## Na AWS
 
-O DW fica em um database no RDS. Criado o banco `dw`, rode `sql/estrela.sql`
-(por exemplo com `make esquema-postgres`, que também cria a base
-`universidade`) e crie um usuário restrito para as rotinas de ETL:
+O esquema estrela fica em um database próprio (`dw`) **no mesmo servidor RDS**
+onde está a base `universidade`: são dois databases no mesmo endpoint, cada um
+com o seu usuário. O `.env` reflete isso, mudando só o banco e o usuário:
 
-```sql
-CREATE USER etl_user WITH PASSWORD 'senha-forte';
-GRANT CONNECT ON DATABASE dw TO etl_user;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO etl_user;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO etl_user;
+```bash
+POSTGRES_URL=postgresql://professor:senha@ENDPOINT.rds.amazonaws.com:5432/universidade
+DW_POSTGRES_URL=postgresql://etl_user:senha@ENDPOINT.rds.amazonaws.com:5432/dw
 ```
 
-Depois:
+O `abrir_hop.py` monta as variáveis de cada conexão a partir da URL
+correspondente, então o Hop passa a ler a `universidade` e a gravar no `dw`
+apontando para o mesmo host, cada um com seu login.
 
-1. Trocar `DW_POSTGRES_URL` no `.env` pela URL com esse usuário (e
-   `POSTGRES_URL` e `MONGO_URL` pelas fontes na AWS).
-2. Rodar `make etl` uma vez com as tabelas do estrela **vazias** — é assim que a
-   avaliação acontece. Se já houver carga, `make reset` limpa o DW e o MongoDB
-   (ou use `TRUNCATE` nas tabelas do esquema `public`).
-3. O `make etl` seguinte pode ser executado quantas vezes quiser: por usar
-   `InsertUpdate` na chave natural, ele atualiza em vez de duplicar.
+Se o `dw` ainda não existir e o usuário da `DW_POSTGRES_URL` for o administrador
+do servidor, não é preciso criá-lo à mão: `make postgres` chama o alvo `dw-db`,
+que conecta no banco `postgres` do mesmo servidor e cria o `dw` quando falta.
+Para o usuário dedicado do ETL, rode uma vez com o administrador:
+
+```sql
+CREATE DATABASE dw;                       -- se preferir criar à mão
+CREATE USER etl_user WITH PASSWORD 'senha-forte';
+GRANT CONNECT ON DATABASE dw TO etl_user;
+```
+
+Depois, já conectado ao `dw`, crie as tabelas e libere as permissões do ETL
+(`make esquema-postgres`, apontando as duas URLs para o RDS, aplica
+`universidade.sql` na base de origem e `estrela.sql` no `dw`):
+
+```sql
+GRANT USAGE ON SCHEMA public TO etl_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO etl_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO etl_user;
+
+-- Vale para tabelas e sequences criadas depois destes grants.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO etl_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO etl_user;
+```
+
+O `USAGE, SELECT` nas sequences é o que permite o `InsertUpdate` gravar quando
+quem gera o `id_*` é o `GENERATED ALWAYS AS IDENTITY`, e `USAGE ON SCHEMA` é
+necessário para o usuário enxergar as tabelas do schema `public`.
+
+Por fim:
+
+1. Rodar `make etl` com as tabelas do estrela **vazias** — é assim que a
+   avaliação acontece. Para zerar antes, `make reset` usa a `RESET_POSTGRES_URL`
+   do `.env` (o usuário administrador): o `etl_user` tem só
+   `SELECT/INSERT/UPDATE/DELETE` e o PostgreSQL recusa `TRUNCATE` para ele
+   (`permission denied for table ...`).
+2. As execuções seguintes podem ser feitas com o próprio `etl_user`: por usar
+   `InsertUpdate` na chave natural, o ETL atualiza em vez de duplicar.

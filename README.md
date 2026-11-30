@@ -59,7 +59,7 @@ make setup     # instala as dependências do Python
 make up        # sobe PostgreSQL, MongoDB e DW em containers
 
 make check     # confere se o Python acessa os bancos
-make postgres  # cria e popula a base universidade e o esquema estrela
+make postgres  # cria o database dw (se faltar), a base universidade e o esquema estrela
 make mongo     # cria as coleções e carrega os dados no MongoDB
 
 make pg-crud    # CRUD da parte 1
@@ -72,7 +72,10 @@ outro caminho: `make etl HOP=/caminho/do/hop`.
 
 Por padrão os bancos rodam em containers locais. Para apontar para a AWS basta
 editar as variáveis de conexão (`POSTGRES_URL`, `DW_POSTGRES_URL` e `MONGO_URL`)
-no `.env` gerado pelo `make env`.
+no `.env` gerado pelo `make env`. Na AWS, as duas URLs do PostgreSQL apontam
+para o **mesmo endpoint do RDS**: muda só o database (`universidade` e `dw`) e o
+usuário, que no `dw` é um `etl_user` restrito. O `sql/estrela.sql` e o `GRANT`
+desse usuário estão em [`docs/parte3.md`](docs/parte3.md#na-aws).
 
 ## Requisitos atendidos
 

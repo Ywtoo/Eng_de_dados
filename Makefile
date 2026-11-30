@@ -1,7 +1,7 @@
 PYTHON ?= python3
 HOP ?= $(HOME)/Downloads/hop
 
-.PHONY: help setup env up down reset logs status check postgres mongo esquema-postgres esquema-mongo carregar-mongo pg-crud mongo-crud compass hop-check hop etl
+.PHONY: help setup env up down reset logs status check postgres mongo dw-db esquema-postgres esquema-mongo carregar-mongo pg-crud mongo-crud compass hop-check hop etl
 
 # Mostra os comandos disponíveis.
 help:
@@ -14,8 +14,9 @@ help:
 	@printf '  make logs   Mostra as mensagens dos bancos.\n'
 	@printf '  make status Mostra se os bancos estão ligados.\n'
 	@printf '  make check    Confere se o Python acessa os bancos.\n'
-	@printf '  make reset    Limpa o MongoDB e o DW (local ou AWS).\n'
+	@printf '  make reset    Limpa o MongoDB e o DW, usando RESET_POSTGRES_URL.\n'
 	@printf '  make postgres Cria e popula o PostgreSQL (universidade + dw).\n'
+	@printf '  make dw-db    Cria o database do DW se ele ainda não existir.\n'
 	@printf '  make mongo    Cria o esquema e carrega os dados no MongoDB.\n'
 	@printf '  make pg-crud  Abre o menu de CRUD do PostgreSQL (parte 1).\n'
 	@printf '  make mongo-crud Abre o menu de CRUD do MongoDB.\n'
@@ -33,6 +34,7 @@ setup:
 env:
 	@test -f .env || cp .env.example .env
 	@grep -q '^DW_POSTGRES_URL=' .env || grep '^DW_POSTGRES_URL=' .env.example >> .env
+	@grep -q '^RESET_POSTGRES_URL=' .env || grep '^RESET_POSTGRES_URL=' .env.example >> .env
 
 # Inicia os bancos. O PostgreSQL carrega o dump na primeira vez.
 up:
@@ -42,9 +44,9 @@ up:
 down:
 	docker compose down --volumes
 
-# Limpa o MongoDB e o DW (funciona local e na AWS pelo .env).
+# Limpa o MongoDB e o DW com a URL privilegiada do .env (o ETL não tem TRUNCATE).
 reset: env
-	$(PYTHON) -c "import os, psycopg, pymongo; from dotenv import load_dotenv; load_dotenv(); pymongo.MongoClient(os.getenv('MONGO_URL')).drop_database('universidade'); psycopg.connect(os.getenv('DW_POSTGRES_URL'), autocommit=True).execute('TRUNCATE fato_matricula, fato_vinculo, fato_turma, dim_curso, dim_estudante, dim_usuario, dim_semestre, dim_professor, dim_disciplina, dim_departamento RESTART IDENTITY CASCADE')"
+	$(PYTHON) -c "import os, psycopg, pymongo; from dotenv import load_dotenv; load_dotenv(); psycopg.connect(os.getenv('RESET_POSTGRES_URL') or os.getenv('DW_POSTGRES_URL'), autocommit=True).execute('TRUNCATE fato_matricula, fato_vinculo, fato_turma, dim_curso, dim_estudante, dim_usuario, dim_semestre, dim_professor, dim_disciplina, dim_departamento RESTART IDENTITY CASCADE'); pymongo.MongoClient(os.getenv('MONGO_URL'), serverSelectionTimeoutMS=5000).drop_database('universidade')"
 
 logs:
 	docker compose logs -f
@@ -60,7 +62,11 @@ postgres: esquema-postgres
 
 mongo: esquema-mongo carregar-mongo
 
-esquema-postgres: env
+# Cria o database do DW quando ele ainda não existe (precisa de admin).
+dw-db: env
+	$(PYTHON) -m app.criar_dw
+
+esquema-postgres: env dw-db
 	$(PYTHON) -c "import os, pathlib, psycopg; from dotenv import load_dotenv; load_dotenv(); psycopg.connect(os.getenv('POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/universidade.sql').read_text()); psycopg.connect(os.getenv('DW_POSTGRES_URL'), autocommit=True).execute(pathlib.Path('sql/estrela.sql').read_text())"
 
 esquema-mongo: env
