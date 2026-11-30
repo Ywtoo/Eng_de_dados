@@ -11,6 +11,7 @@ O método escolhido foi **referenciar**, e não embutir documentos. Usuário, es
 ## Restrições
 
 - **Chaves:** índices únicos representam as chaves primárias e restrições `UNIQUE`. Por exemplo, `usuarios.cpf` é único; em `semestres`, a combinação de `ano` e `semestre` é única.
+- **`vinculos`:** a única unicidade é `idvinculo`, como no relacional, onde `vinculo` tem só a chave primária — a mesma pessoa pode ter mais de um vínculo, então não existe índice único em `mat_estudante`/`curso`/`data_entrada`.
 - **Campos obrigatórios e domínios:** `esquema.json` define tipos, campos obrigatórios e valores permitidos. `esquema.py` aplica essas regras às coleções.
 - **Integridade referencial:** os registros copiados vêm do PostgreSQL, que já confere as referências. No CRUD, o Python confere usuário do estudante e estudante/curso do vínculo, e impede apagar esses registros enquanto estiverem em uso.
 
@@ -26,6 +27,8 @@ Digite estes documentos ao escolher **Inserir**:
 - Curso: `{"idcurso":9001,"nome":"Curso de teste","turno":"Noturno"}`
 - Estudante: `{"mat_estudante":"T999999","cpf":"99999999999"}`
 - Vínculo: `{"idvinculo":9001,"mat_estudante":"T999999","curso":9001,"status":"Ativo"}`
+
+Os campos de data (`data_entrada` e `data_saida`) são gravados como `date` do BSON. No CRUD deles basta digitar no formato `AAAA-MM-DD`, por exemplo `"data_entrada":"2024-03-10"`: como o `json.loads` devolve texto, o programa converte para data antes de gravar e recusa valores em outro formato com uma mensagem. O `carregar_dados.py` faz a mesma conversão ao copiar as datas do PostgreSQL.
 
 Ao escolher **Consultar**, use estes filtros:
 

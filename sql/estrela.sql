@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS dim_departamento (
     id_departamento INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sigla VARCHAR(50) NOT NULL UNIQUE,
-    nome VARCHAR(100) NOT NULL
+    nome VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS dim_semestre (
@@ -19,19 +19,19 @@ CREATE TABLE IF NOT EXISTS dim_semestre (
 CREATE TABLE IF NOT EXISTS dim_disciplina (
     id_disciplina INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     codigo VARCHAR(20) NOT NULL UNIQUE,
-    nome VARCHAR(150) NOT NULL,
+    nome VARCHAR(255) NOT NULL,
     creditos INTEGER,
-    sigla_departamento VARCHAR(10)
+    sigla_departamento VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS dim_professor (
     id_professor INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     siape VARCHAR(20),
     chave_professor VARCHAR(150) NOT NULL UNIQUE,
-    nome VARCHAR(150) NOT NULL,
+    nome VARCHAR(255) NOT NULL,
     jornada VARCHAR(50),
     formacao VARCHAR(100),
-    sigla_departamento VARCHAR(10)
+    sigla_departamento VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS fato_turma (
