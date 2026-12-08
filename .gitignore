@@ -11,6 +11,8 @@ __pycache__/
 *.tmp
 *.bak
 ~$*
+ROTEIRO_CRUD_VIDEO.md
+links_entrega.pdf
 # Projeto Apache Hop pode gerar estado local; versionar somente os artefatos do projeto necessários
 **/.metadata/
 ROTEIRO.md

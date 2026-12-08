@@ -31,6 +31,12 @@ turmas de 2020 a 2026). Os pipelines gravam com `InsertUpdate` na chave
 natural, então rodar o ETL de novo atualiza os dados sem duplicar.
 Detalhes em [`docs/parte3.md`](docs/parte3.md).
 
+## Links de entrega
+
+- **Vídeo dos CRUDs PostgreSQL e MongoDB:** [assistir no YouTube](https://youtu.be/A8dbaYjrdPs).
+- **Relatório do mapeamento MongoDB:** [`docs/parte2.md`](docs/parte2.md), com a explicação das 16 coleções.
+- **Definições dos esquemas e validadores:** [`parte2_mongodb/esquema.json`](parte2_mongodb/esquema.json).
+
 ## Relatório técnico
 
 ### 1. Pesquisa e escolha do NoSQL
